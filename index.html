@@ -1,0 +1,2141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENA Coach Kenya | Exemplary Passenger Travel & Courier</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  
+  <!-- Typography: Plus Jakarta Sans for clean, modern fintech & transit UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+
+  <!-- IntaSend Inline Payment SDK -->
+  <script src="https://unpkg.com/intasend-inlinejs-sdk@3.0.4/build/intasend-inline.js"></script>
+  <!-- QRCode.js for client-side verifiable ticket generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Firebase SDK (v8) with fallback to localStorage -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+  <style>
+    /* ==========================================================================
+       DESIGN SYSTEM: ENA COACH CORPORATE IDENTITY
+       Clean, architectural, accessible, zero-clutter professional design.
+       ========================================================================== */
+    :root {
+      --brand-navy: #0B132B;
+      --brand-navy-light: #1C2541;
+      --brand-orange: #E8590C;
+      --brand-orange-hover: #D9480F;
+      --brand-orange-subtle: #FFF4E6;
+      --surface-white: #FFFFFF;
+      --surface-ground: #F8FAFC;
+      --surface-card: #FFFFFF;
+      --border-subtle: #E2E8F0;
+      --border-medium: #CBD5E1;
+      --text-heading: #0F172A;
+      --text-body: #334155;
+      --text-muted: #64748B;
+      --color-success: #0CA678;
+      --color-success-bg: #E6FCF5;
+      --color-danger: #FA5252;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: var(--surface-ground);
+      color: var(--text-body);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top utility bar */
+    .utility-bar {
+      background: var(--brand-navy);
+      color: #94A3B8;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .utility-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .utility-links a {
+      color: #CBD5E1;
+      text-decoration: none;
+      margin-left: 20px;
+      transition: color 0.15s ease;
+    }
+    .utility-links a:hover {
+      color: var(--surface-white);
+    }
+
+    /* Main Navigation */
+    .navbar {
+      background: var(--surface-white);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 900;
+    }
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      text-decoration: none;
+    }
+    .nav-brand img {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      list-style: none;
+    }
+    .nav-link {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-body);
+      text-decoration: none;
+      padding: 6px 0;
+      position: relative;
+      transition: color 0.15s ease;
+    }
+    .nav-link:hover, .nav-link.active {
+      color: var(--brand-orange);
+    }
+    .nav-link.active::after {
+      content: '';
+      position: absolute;
+      bottom: -13px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--brand-orange);
+    }
+    .nav-cta {
+      background: var(--brand-navy);
+      color: var(--surface-white) !important;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+    .nav-cta:hover {
+      background: var(--brand-navy-light);
+    }
+
+    /* Hero Section */
+    .hero-section {
+      position: relative;
+      background-image: url('bus1.webp');
+      background-size: cover;
+      background-position: center;
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--surface-white);
+    }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(11, 19, 43, 0.72) 0%, rgba(11, 19, 43, 0.88) 100%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 800px;
+      padding: 30px 20px;
+    }
+    .hero-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--surface-white);
+      margin: 0;
+    }
+
+    /* Search & Booking Module */
+    .search-wrapper {
+      max-width: 1100px;
+      margin: -40px auto 40px;
+      padding: 0 20px;
+      position: relative;
+      z-index: 10;
+    }
+    .search-card {
+      background: var(--surface-white);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border-subtle);
+    }
+    .search-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .trip-type-toggle {
+      display: inline-flex;
+      background: var(--surface-ground);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+    }
+    .trip-btn {
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .trip-btn.active {
+      background: var(--surface-white);
+      color: var(--brand-navy);
+      box-shadow: var(--shadow-sm);
+    }
+    .search-tagline {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--brand-orange);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .search-form {
+      display: grid;
+      grid-template-columns: 1.2fr auto 1.2fr 1fr auto;
+      gap: 12px;
+      align-items: flex-end;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+    .form-control {
+      height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-main);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-heading);
+      background: var(--surface-white);
+      outline: none;
+      transition: border-color 0.15s ease;
+      width: 100%;
+    }
+    .form-control:focus {
+      border-color: var(--brand-orange);
+      box-shadow: 0 0 0 3px rgba(232, 89, 12, 0.12);
+    }
+    .swap-btn-wrap {
+      display: flex;
+      align-items: center;
+      padding-bottom: 4px;
+    }
+    .swap-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border-medium);
+      background: var(--surface-ground);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .swap-btn:hover {
+      background: var(--brand-orange-subtle);
+      border-color: var(--brand-orange);
+      color: var(--brand-orange);
+    }
+    .date-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .quick-chips {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 2px 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-ground);
+      border-radius: 4px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .chip:hover, .chip.active {
+      border-color: var(--brand-orange);
+      color: var(--brand-orange);
+      background: var(--brand-orange-subtle);
+    }
+    .btn-search {
+      height: 44px;
+      padding: 0 24px;
+      background: var(--brand-orange);
+      color: var(--surface-white);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-search:hover {
+      background: var(--brand-orange-hover);
+    }
+
+    /* Compact Highlights / Features */
+    .section-wrap {
+      max-width: 1200px;
+      margin: 0 auto 48px;
+      padding: 0 20px;
+    }
+    .section-title-compact {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 800;
+      color: var(--brand-orange);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title-compact::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .feature-card {
+      background: var(--surface-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .feature-card:hover {
+      border-color: var(--border-medium);
+      box-shadow: var(--shadow-sm);
+    }
+    .feature-icon-box {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--brand-orange-subtle);
+      color: var(--brand-orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .feature-content h4 {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-heading);
+      margin-bottom: 3px;
+    }
+    .feature-content p {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Bus Fleet Showcase: STRICT 2-IMAGE VIEWPORT */
+    .fleet-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .fleet-frame {
+      background: var(--surface-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .fleet-image-wrap {
+      position: relative;
+      width: 100%;
+      height: 240px;
+      background: #000;
+      overflow: hidden;
+    }
+    .fleet-image-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.3s ease;
+    }
+    .fleet-meta {
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-white);
+      border-top: 1px solid var(--border-subtle);
+    }
+    .fleet-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brand-navy);
+    }
+    .fleet-carousel-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-nav {
+      width: 30px;
+      height: 30px;
+      border-radius: 4px;
+      border: 1px solid var(--border-medium);
+      background: var(--surface-white);
+      color: var(--text-heading);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: all 0.15s ease;
+    }
+    .btn-nav:hover {
+      background: var(--brand-orange);
+      color: var(--surface-white);
+      border-color: var(--brand-orange);
+    }
+    .carousel-indicator {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Bus Routine / Timetables */
+    .routines-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+    }
+    .routines-header h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-heading);
+    }
+    .routines-header span {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .routine-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .routine-card {
+      background: var(--surface-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .routine-card:hover {
+      border-color: var(--border-medium);
+      box-shadow: var(--shadow-sm);
+    }
+    .routine-primary {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex: 1;
+      min-width: 300px;
+    }
+    .route-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-heading);
+      letter-spacing: -0.01em;
+      min-width: 210px;
+    }
+    .timeline-block {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .time-node {
+      display: flex;
+      flex-direction: column;
+    }
+    .node-time {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-heading);
+      font-family: var(--font-mono);
+    }
+    .node-city {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .node-duration-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 0 8px;
+    }
+    .duration-line {
+      width: 70px;
+      height: 2px;
+      background: var(--border-medium);
+      position: relative;
+    }
+    .duration-line::before, .duration-line::after {
+      content: '';
+      position: absolute;
+      top: -3px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .duration-line::before { left: 0; }
+    .duration-line::after { right: 0; background: var(--brand-orange); }
+    .duration-text {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .routine-secondary {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .rating-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: #995B00;
+      background: #FFF9DB;
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .seats-left {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-success);
+    }
+    .fare-box {
+      text-align: right;
+    }
+    .fare-currency {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .fare-amount {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-heading);
+      font-family: var(--font-mono);
+      line-height: 1;
+    }
+    .btn-select-seats {
+      padding: 10px 18px;
+      background: var(--brand-navy);
+      color: var(--surface-white);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-select-seats:hover {
+      background: var(--brand-orange);
+    }
+
+    /* Interactive Seat Selector Modal / Section */
+    .seat-selection-card {
+      display: none;
+      margin-top: 32px;
+      background: var(--surface-white);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+    }
+    .selection-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    .selection-header h4 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-heading);
+    }
+    .selection-header p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .btn-close-selection {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .booking-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 36px;
+    }
+
+    /* Coach Schematic: Authentic Bus Geometry */
+    .bus-chassis {
+      background: #F1F5F9;
+      border: 2px solid #CBD5E1;
+      border-radius: 36px 36px 12px 12px;
+      padding: 20px 16px 20px;
+      position: relative;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .bus-front-cap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 2px dashed #CBD5E1;
+    }
+    .bus-door {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+    .door-indicator {
+      width: 44px;
+      height: 10px;
+      background: #94A3B8;
+      border-radius: 2px;
+      margin-bottom: 4px;
+      position: relative;
+    }
+    .door-indicator::after {
+      content: 'ENTRANCE';
+      position: absolute;
+      font-size: 8px;
+      color: white;
+      text-align: center;
+      width: 100%;
+      top: -1px;
+    }
+    .bus-driver {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .steering-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 3px;
+    }
+    .steering-center {
+      width: 8px;
+      height: 8px;
+      background: var(--text-muted);
+      border-radius: 50%;
+    }
+
+    /* Seat Grid Layout */
+    .seats-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .seat-row {
+      display: grid;
+      grid-template-columns: 36px 36px 24px 36px 36px;
+      gap: 6px;
+      justify-content: center;
+      align-items: center;
+    }
+    .seat-aisle-gap {
+      width: 24px;
+    }
+    .seat-row-bench {
+      display: grid;
+      grid-template-columns: repeat(5, 36px);
+      gap: 6px;
+      justify-content: center;
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px dashed #CBD5E1;
+    }
+
+    .seat-cell {
+      height: 38px;
+      border-radius: 6px;
+      background: var(--surface-white);
+      border: 1.5px solid var(--border-medium);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-heading);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: all 0.12s ease;
+      position: relative;
+    }
+    .seat-cell::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      right: 4px;
+      height: 4px;
+      background: rgba(0,0,0,0.06);
+      border-radius: 2px;
+    }
+    .seat-cell:hover:not(.booked) {
+      border-color: var(--brand-orange);
+      transform: translateY(-1px);
+    }
+    .seat-cell.selected {
+      background: var(--brand-orange);
+      border-color: var(--brand-orange);
+      color: var(--surface-white);
+      box-shadow: 0 2px 4px rgba(232, 89, 12, 0.3);
+    }
+    .seat-cell.selected::before {
+      background: rgba(255,255,255,0.3);
+    }
+    .seat-cell.booked {
+      background: #E2E8F0;
+      border-color: #CBD5E1;
+      color: #94A3B8;
+      cursor: not-allowed;
+      text-decoration: line-through;
+    }
+
+    .seat-legend {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid var(--border-medium);
+    }
+    .legend-swatch.avail { background: var(--surface-white); }
+    .legend-swatch.sel { background: var(--brand-orange); border-color: var(--brand-orange); }
+    .legend-swatch.occ { background: #E2E8F0; }
+
+    /* Passenger & Checkout Column */
+    .checkout-pane {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .summary-box {
+      background: var(--surface-ground);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .summary-item:last-child {
+      margin-bottom: 0;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--brand-navy);
+    }
+    .passenger-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pay-btn-group {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn-pay-mpesa {
+      height: 48px;
+      background: #0CA678;
+      color: var(--surface-white);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s ease;
+    }
+    .btn-pay-mpesa:hover {
+      background: #099268;
+    }
+
+    /* Modern E-Ticket Presentation */
+    .ticket-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 19, 43, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .ticket-card {
+      background: var(--surface-white);
+      border-radius: var(--radius-lg);
+      max-width: 580px;
+      width: 100%;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-medium);
+      position: relative;
+    }
+    .ticket-top {
+      background: var(--brand-navy);
+      color: var(--surface-white);
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .ticket-brand img {
+      height: 36px;
+    }
+    .ticket-status-badge {
+      background: rgba(12, 166, 120, 0.2);
+      color: #38D9A9;
+      border: 1px solid #0CA678;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .ticket-body {
+      padding: 24px;
+    }
+    .ticket-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .ticket-cell label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .ticket-cell span {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-heading);
+    }
+    .ticket-plate {
+      display: inline-block;
+      background: #FEF08A;
+      color: #713F12;
+      border: 1px solid #EAB308;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .ticket-qr-section {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      background: var(--surface-ground);
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-medium);
+      margin-bottom: 20px;
+    }
+    .qr-text h5 {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-heading);
+      margin-bottom: 4px;
+    }
+    .qr-text p {
+      font-size: 12px;
+      color: var(--text-muted);
+      max-width: 240px;
+      line-height: 1.4;
+    }
+    #ticket-qrcode {
+      background: white;
+      padding: 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+    }
+    .ticket-actions {
+      display: flex;
+      gap: 12px;
+    }
+    .btn-print {
+      flex: 1;
+      height: 42px;
+      background: var(--brand-navy);
+      color: var(--surface-white);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-dismiss {
+      height: 42px;
+      padding: 0 16px;
+      background: var(--surface-ground);
+      color: var(--text-body);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Floating WhatsApp Button */
+    .whatsapp-fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #25D366;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(37, 211, 102, 0.4);
+      z-index: 800;
+      text-decoration: none;
+      transition: transform 0.2s ease;
+    }
+    .whatsapp-fab:hover {
+      transform: scale(1.08);
+    }
+
+    /* Corporate Footer & Operational Policy Banner */
+    .corporate-footer {
+      background: var(--brand-navy);
+      color: #94A3B8;
+      margin-top: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .policy-strip {
+      background: #080D1A;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 16px 0;
+      font-size: 12px;
+    }
+    .policy-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .policy-item h5 {
+      color: var(--surface-white);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .policy-item p {
+      line-height: 1.4;
+      color: #94A3B8;
+    }
+    .footer-main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 20px;
+      display: grid;
+      grid-template-columns: 1.5fr repeat(3, 1fr);
+      gap: 32px;
+    }
+    .footer-brand img {
+      height: 40px;
+      margin-bottom: 12px;
+    }
+    .footer-brand p {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #94A3B8;
+    }
+    .footer-col h6 {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--surface-white);
+      margin-bottom: 14px;
+    }
+    .footer-col ul {
+      list-style: none;
+      font-size: 13px;
+      line-height: 2;
+    }
+    .footer-col ul a {
+      color: #94A3B8;
+      text-decoration: none;
+    }
+    .footer-col ul a:hover {
+      color: var(--surface-white);
+    }
+    .office-block {
+      margin-bottom: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .office-block strong {
+      color: #E2E8F0;
+      display: block;
+    }
+    .footer-bottom {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 16px 20px;
+      text-align: center;
+      font-size: 12px;
+      color: #64748B;
+    }
+
+    /* Print styling */
+    @media print {
+      body * { visibility: hidden; }
+      .ticket-card, .ticket-card * { visibility: visible; }
+      .ticket-card {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none;
+        border: 1px solid #000;
+      }
+      .ticket-actions { display: none; }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+      .fleet-container { grid-template-columns: 1fr; }
+      .booking-grid { grid-template-columns: 1fr; }
+      .policy-container { grid-template-columns: 1fr; }
+      .footer-main { grid-template-columns: 1fr; gap: 24px; }
+      .search-form { grid-template-columns: 1fr; }
+      .swap-btn-wrap { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Utility Bar -->
+  <div class="utility-bar">
+    <div class="utility-container">
+      <div>Operational Support: <strong>6:00 AM – 10:00 PM Daily</strong></div>
+      <div class="utility-links">
+        <span>Depot Helpline: <strong>+254 12 345 678</strong></span>
+        <a href="mailto:enacoachvip@gmail.com">enacoachvip@gmail.com</a>
+        <a href="admin.html">Staff Portal</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header Navigation -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">
+        <img src="logo.png" alt="ENA Coach" />
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html" class="nav-link active">Home</a></li>
+        <li><a href="#routines" class="nav-link">Schedules</a></li>
+        <li><a href="#fleet" class="nav-link">Fleet</a></li>
+        <li><a href="#policies" class="nav-link">Travel Policies</a></li>
+        <li><a href="https://wa.me/25412345678" target="_blank" class="nav-cta">Customer Support</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <h1 class="hero-title">Travel with Exemplary Service</h1>
+    </div>
+  </section>
+
+  <!-- Search & Filter Bar -->
+  <div class="search-wrapper">
+    <div class="search-card">
+      <div class="search-header">
+        <div class="trip-type-toggle">
+          <button type="button" class="trip-btn active" id="btn-one-way" onclick="setTripType('oneway')">One Way</button>
+          <button type="button" class="trip-btn" id="btn-round-trip" onclick="setTripType('round')">Round Trip</button>
+        </div>
+        <div class="search-tagline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          Book your next ticket using Lipa na M-Pesa
+        </div>
+      </div>
+
+      <form class="search-form" onsubmit="event.preventDefault(); filterSchedules();">
+        <div class="form-group">
+          <label class="form-label">Departure From</label>
+          <select id="origin-select" class="form-control">
+            <option value="NAIROBI">Nairobi (Haile Selassie Depot)</option>
+            <option value="MOMBASA">Mombasa (Majengo Depot)</option>
+            <option value="KISUMU">Kisumu (Oginga Odinga Depot)</option>
+            <option value="KISII">Kisii Depot</option>
+            <option value="ELDORET">Eldoret Depot</option>
+          </select>
+        </div>
+
+        <div class="swap-btn-wrap">
+          <button type="button" class="swap-btn" onclick="swapLocations()" title="Swap Departure and Destination">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4M7 4L3 8M7 4L11 8M17 8V20M17 20L21 16M17 20L13 16"/></svg>
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Destination To</label>
+          <select id="dest-select" class="form-control">
+            <option value="LUANDA KOTIENO">Luanda Kotieno</option>
+            <option value="MOMBASA">Mombasa (Majengo Depot)</option>
+            <option value="KISUMU">Kisumu (Oginga Odinga Depot)</option>
+            <option value="KISII">Kisii Depot</option>
+            <option value="ELDORET">Eldoret Depot</option>
+            <option value="NAIROBI">Nairobi (Haile Selassie Depot)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Travel Date</label>
+          <input type="date" id="travel-date" class="form-control" />
+          <div class="quick-chips">
+            <span class="chip active" onclick="setTravelDate(0, this)">Today</span>
+            <span class="chip" onclick="setTravelDate(1, this)">Tom</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="M21 21L16.65 16.65"/></svg>
+          Find Buses
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Space-Efficient Amenities -->
+  <section class="section-wrap">
+    <div class="section-title-compact">Service Standard & Amenities</div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+        </div>
+        <div class="feature-content">
+          <h4>Fast Onboard 4G Wi-Fi</h4>
+          <p>Continuous uninterrupted high-speed browsing throughout your route.</p>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+        </div>
+        <div class="feature-content">
+          <h4>Individual AC Outlets</h4>
+          <p>Universal USB and plug charge points at each passenger window and aisle seat.</p>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        </div>
+        <div class="feature-content">
+          <h4>Reclining VIP Ergonomics</h4>
+          <p>High-pitch leg spacing, plush headrests, and clean cabin air filtration.</p>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div class="feature-content">
+          <h4>NTSA Speed Compliance</h4>
+          <p>24/7 telematics control room tracking and certified professional transit captains.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Strict 2-Image Fleet Showcase -->
+  <section class="section-wrap" id="fleet">
+    <div class="section-title-compact">Executive Fleet Showcase</div>
+    <div class="fleet-container">
+      <!-- Fixed Left Showcase: bus2.webp -->
+      <div class="fleet-frame">
+        <div class="fleet-image-wrap">
+          <img src="bus2.webp" alt="ENA Coach Scania Touring Express" />
+        </div>
+        <div class="fleet-meta">
+          <span class="fleet-tag">Flagship Coach • Scania High-Deck</span>
+          <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Depot Fleet Unit</span>
+        </div>
+      </div>
+
+      <!-- Sideways Scrollable Right Showcase: bus3.webp to bus7.webp -->
+      <div class="fleet-frame">
+        <div class="fleet-image-wrap">
+          <img id="carousel-img" src="bus3.webp" alt="ENA Coach Active Fleet" />
+        </div>
+        <div class="fleet-meta">
+          <span class="fleet-tag" id="carousel-caption">Luxury Cruiser • Fleet Series 01</span>
+          <div class="fleet-carousel-controls">
+            <button type="button" class="btn-nav" onclick="navFleet(-1)" aria-label="Previous bus">‹</button>
+            <span class="carousel-indicator" id="carousel-counter">1 / 5</span>
+            <button type="button" class="btn-nav" onclick="navFleet(1)" aria-label="Next bus">›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bus Schedules & Routine Cards -->
+  <section class="section-wrap" id="routines">
+    <div class="routines-header">
+      <div>
+        <h3>Available Bus Schedules</h3>
+        <span>Select your convenient departure and reserve your preferred seat.</span>
+      </div>
+    </div>
+
+    <div class="routine-list" id="routine-container">
+      <!-- Dynamically Rendered Routine Cards -->
+    </div>
+
+    <!-- Interactive Bus Seat Selector -->
+    <div class="seat-selection-card" id="seat-selection-card">
+      <div class="selection-header">
+        <div>
+          <h4 id="selection-bus-title">Nairobi to Luanda Kotieno</h4>
+          <p id="selection-bus-meta">Scania High-Deck • Departure 08:00 AM • Plate: <strong class="ticket-plate" id="selection-bus-plate">KDL 482Q</strong></p>
+        </div>
+        <button type="button" class="btn-close-selection" onclick="closeSeatSelector()">✕</button>
+      </div>
+
+      <div class="booking-grid">
+        <!-- Coach Layout: 49 Seats (Left Door, Right Driver, 5-bench back) -->
+        <div>
+          <div class="bus-chassis">
+            <div class="bus-front-cap">
+              <div class="bus-door">
+                <div class="door-indicator"></div>
+                Door
+              </div>
+              <div class="bus-driver">
+                <div class="steering-icon">
+                  <div class="steering-center"></div>
+                </div>
+                Driver
+              </div>
+            </div>
+
+            <div class="seats-deck" id="seats-deck">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <div class="seat-legend">
+            <div class="legend-item"><div class="legend-swatch avail"></div> Available</div>
+            <div class="legend-item"><div class="legend-swatch sel"></div> Selected</div>
+            <div class="legend-item"><div class="legend-swatch occ"></div> Occupied</div>
+          </div>
+        </div>
+
+        <!-- Passenger Contact & Lipa na M-Pesa Checkout -->
+        <div class="checkout-pane">
+          <div>
+            <div class="summary-box">
+              <div class="summary-item">
+                <span>Selected Seat(s):</span>
+                <strong id="summary-seats">None</strong>
+              </div>
+              <div class="summary-item">
+                <span>Rate per Seat:</span>
+                <span id="summary-unit-fare">KES 0</span>
+              </div>
+              <div class="summary-item">
+                <span>Luggage Allowance:</span>
+                <span>Max 20 KG strictly</span>
+              </div>
+              <div class="summary-item">
+                <span>Total Amount:</span>
+                <strong id="summary-total-fare">KES 0</strong>
+              </div>
+            </div>
+
+            <form class="passenger-form" id="booking-form" onsubmit="event.preventDefault(); initiateMpesaPayment();">
+              <div class="form-group">
+                <label class="form-label">Full Passenger Name</label>
+                <input type="text" id="cust-name" class="form-control" placeholder="e.g. John Ochieng" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">M-Pesa Mobile Number</label>
+                <input type="tel" id="cust-phone" class="form-control" placeholder="07XX XXX XXX or 2547XXXXXXXX" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Email Address (for E-Ticket)</label>
+                <input type="email" id="cust-email" class="form-control" placeholder="name@example.com" required />
+              </div>
+
+              <div class="pay-btn-group">
+                <button type="submit" class="btn-pay-mpesa" id="btn-submit-pay">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h0M2 9.5h20"/></svg>
+                  Pay with Lipa na M-Pesa
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Verifiable E-Ticket Modal -->
+  <div class="ticket-modal-overlay" id="ticket-modal">
+    <div class="ticket-card">
+      <div class="ticket-top">
+        <div class="ticket-brand">
+          <img src="logo.png" alt="ENA Coach" />
+        </div>
+        <div class="ticket-status-badge">Confirmed Booking</div>
+      </div>
+
+      <div class="ticket-body">
+        <div class="ticket-grid">
+          <div class="ticket-cell">
+            <label>Passenger Name</label>
+            <span id="t-name">-</span>
+          </div>
+          <div class="ticket-cell">
+            <label>Assigned Bus Plate</label>
+            <span class="ticket-plate" id="t-plate">KDL 482Q</span>
+          </div>
+          <div class="ticket-cell">
+            <label>Route</label>
+            <span id="t-route">-</span>
+          </div>
+          <div class="ticket-cell">
+            <label>Departure Date & Time</label>
+            <span id="t-datetime">-</span>
+          </div>
+          <div class="ticket-cell">
+            <label>Reserved Seat(s)</label>
+            <span id="t-seats">-</span>
+          </div>
+          <div class="ticket-cell">
+            <label>Boarding Point</label>
+            <span id="t-boarding">Haile Selassie Depot, Nairobi</span>
+          </div>
+          <div class="ticket-cell">
+            <label>Strict Luggage Allowance</label>
+            <span>Under 20 KG Only</span>
+          </div>
+          <div class="ticket-cell">
+            <label>Amount Paid</label>
+            <span id="t-amount" style="color: var(--brand-orange); font-family: var(--font-mono);">-</span>
+          </div>
+        </div>
+
+        <div class="ticket-qr-section">
+          <div class="qr-text">
+            <h5>Digital Boarding Pass</h5>
+            <p>Scan this QR code at the ENACOACH depot manifest counter before entering the bus.</p>
+          </div>
+          <div id="ticket-qrcode"></div>
+        </div>
+
+        <div class="ticket-actions">
+          <button type="button" class="btn-print" onclick="window.print()">Print Official Ticket</button>
+          <button type="button" class="btn-dismiss" onclick="closeTicketModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating WhatsApp CTA -->
+  <a href="https://wa.me/25412345678" target="_blank" class="whatsapp-fab" title="Chat with ENA Coach on WhatsApp">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M9.05 7.42C8.87 7.42 8.57 7.49 8.32 7.76C8.07 8.04 7.36 8.7 7.36 10.05C7.36 11.4 8.35 12.7 8.49 12.89C8.63 13.08 10.42 15.84 13.16 17.03C15.44 18.01 15.91 17.81 16.4 17.77C16.9 17.72 17.99 17.12 18.22 16.48C18.45 15.84 18.45 15.29 18.38 15.17C18.31 15.06 18.13 15 17.85 14.86C17.58 14.72 16.24 14.06 15.99 13.97C15.74 13.88 15.56 13.83 15.37 14.11C15.19 14.39 14.68 15 14.52 15.17C14.37 15.36 14.21 15.38 13.94 15.24C13.66 15.11 12.78 14.82 11.73 13.88C10.91 13.15 10.36 12.25 10.2 11.97C10.04 11.7 10.18 11.55 10.32 11.41C10.45 11.29 10.61 11.08 10.75 10.92C10.89 10.76 10.94 10.64 11.03 10.46C11.12 10.27 11.08 10.11 11.01 9.97C10.94 9.83 10.39 8.48 10.16 7.93C9.94 7.4 9.71 7.47 9.54 7.47C9.38 7.46 9.22 7.42 9.05 7.42Z"/></svg>
+  </a>
+
+  <!-- Enterprise Corporate Footer with Policies Banner -->
+  <footer class="corporate-footer" id="policies">
+    <div class="policy-strip">
+      <div class="policy-container">
+        <div class="policy-item">
+          <h5>Strict Luggage Policy (20 KG)</h5>
+          <p>Every ticket includes free conveyance of personal baggage strictly under 20 KG. Excess weight is subject to depot courier rates.</p>
+        </div>
+        <div class="policy-item">
+          <h5>Missed Bus & Reusable Tickets</h5>
+          <p>Strictly no cash or M-Pesa refunds for no-shows. Missed bus tickets remain reusable for another travel date upon customer care notification.</p>
+        </div>
+        <div class="policy-item">
+          <h5>Official Depot Boarding Only</h5>
+          <p>For your security and verification, passenger boarding is carried out strictly inside authorized ENACOACH depot offices.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-main">
+      <div class="footer-brand">
+        <img src="logo.png" alt="ENA Coach" />
+        <p>ENA COACH provides exemplary long-distance road passenger and courier transit connecting Nairobi, the Lake Region, Rift Valley, and the Coast.</p>
+      </div>
+
+      <div class="footer-col">
+        <h6>Head & Regional Depots</h6>
+        <div class="office-block">
+          <strong>Nairobi Head Office</strong>
+          Haile Selassie Ave, KPCU Wakulima House
+        </div>
+        <div class="office-block">
+          <strong>Mombasa Depot</strong>
+          Majengo, Opposite KCB Bank, Mvita
+        </div>
+        <div class="office-block">
+          <strong>Kisumu Depot</strong>
+          Near KPLC, Off Oginga Odinga Street
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h6>Help & Operational Hours</h6>
+        <ul>
+          <li>Hours: <strong>6:00 AM – 10:00 PM Daily</strong></li>
+          <li>Hotline: <strong>+254 12 345 678</strong></li>
+          <li>Email: <a href="mailto:enacoachvip@gmail.com">enacoachvip@gmail.com</a></li>
+          <li><a href="https://wa.me/25412345678" target="_blank">WhatsApp Desk</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h6>Company & Portals</h6>
+        <ul>
+          <li><a href="#routines">Bus Timetable</a></li>
+          <li><a href="#fleet">Our Fleet</a></li>
+          <li><a href="admin.html">Staff Manifest & Check-In</a></li>
+          <li><a href="#policies">Passenger Charter</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      &copy; <span id="cur-year"></span> ENA COACH Kenya. All Rights Reserved. Exemplary Service.
+    </div>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    /* --------------------------------------------------------------------------
+       1. CORE DATA STORE & SEED ROUTINES (WITH ASSIGNED NUMBER PLATES)
+       -------------------------------------------------------------------------- */
+    const DEFAULT_ROUTINES = [
+      {
+        id: "R-NRB-LND-M",
+        origin: "NAIROBI",
+        originCity: "NAIROBI",
+        dest: "LUANDA KOTIENO",
+        destCity: "KISUMU",
+        depTime: "08:00 AM",
+        arrTime: "03:50 PM",
+        duration: "7h 50m",
+        rating: "4.0",
+        price: 1500,
+        plate: "KDL 482Q",
+        boardingPoint: "Haile Selassie Depot, KPCU Building, Nairobi"
+      },
+      {
+        id: "R-NRB-LND-N",
+        origin: "NAIROBI",
+        originCity: "NAIROBI",
+        dest: "LUANDA KOTIENO",
+        destCity: "KISUMU",
+        depTime: "09:00 PM",
+        arrTime: "04:50 AM",
+        duration: "7h 50m",
+        rating: "4.2",
+        price: 1500,
+        plate: "KDP 771X",
+        boardingPoint: "Haile Selassie Depot, KPCU Building, Nairobi"
+      },
+      {
+        id: "R-NRB-MSA-M",
+        origin: "NAIROBI",
+        originCity: "NAIROBI",
+        dest: "MOMBASA",
+        destCity: "MOMBASA",
+        depTime: "08:00 AM",
+        arrTime: "04:30 PM",
+        duration: "8h 30m",
+        rating: "4.5",
+        price: 1800,
+        plate: "KDJ 905H",
+        boardingPoint: "Haile Selassie Depot, KPCU Building, Nairobi"
+      },
+      {
+        id: "R-NRB-MSA-N",
+        origin: "NAIROBI",
+        originCity: "NAIROBI",
+        dest: "MOMBASA",
+        destCity: "MOMBASA",
+        depTime: "09:00 PM",
+        arrTime: "05:30 AM",
+        duration: "8h 30m",
+        rating: "4.4",
+        price: 2000,
+        plate: "KDT 384P",
+        boardingPoint: "Haile Selassie Depot, KPCU Building, Nairobi"
+      },
+      {
+        id: "R-NRB-KSM-M",
+        origin: "NAIROBI",
+        originCity: "NAIROBI",
+        dest: "KISUMU",
+        destCity: "KISUMU",
+        depTime: "08:00 AM",
+        arrTime: "03:30 PM",
+        duration: "7h 30m",
+        rating: "4.1",
+        price: 1400,
+        plate: "KDN 612R",
+        boardingPoint: "Haile Selassie Depot, KPCU Building, Nairobi"
+      },
+      {
+        id: "R-NRB-KSI-M",
+        origin: "NAIROBI",
+        originCity: "NAIROBI",
+        dest: "KISII",
+        destCity: "KISII",
+        depTime: "08:00 AM",
+        arrTime: "03:00 PM",
+        duration: "7h 00m",
+        rating: "4.3",
+        price: 1400,
+        plate: "KCW 528M",
+        boardingPoint: "Haile Selassie Depot, KPCU Building, Nairobi"
+      },
+      {
+        id: "R-NRB-ELD-M",
+        origin: "NAIROBI",
+        originCity: "NAIROBI",
+        dest: "ELDORET",
+        destCity: "ELDORET",
+        depTime: "08:00 AM",
+        arrTime: "02:30 PM",
+        duration: "6h 30m",
+        rating: "4.0",
+        price: 1300,
+        plate: "KCU 209Z",
+        boardingPoint: "Haile Selassie Depot, KPCU Building, Nairobi"
+      }
+    ];
+
+    // Local Storage persistence key
+    const STORAGE_KEY_ROUTES = "ena_routes_data_v2";
+    const STORAGE_KEY_BOOKINGS = "ena_bookings_v2";
+
+    function getStoredRoutes() {
+      const existing = localStorage.getItem(STORAGE_KEY_ROUTES);
+      if (!existing) {
+        localStorage.setItem(STORAGE_KEY_ROUTES, JSON.stringify(DEFAULT_ROUTINES));
+        return DEFAULT_ROUTINES;
+      }
+      try {
+        return JSON.parse(existing);
+      } catch (e) {
+        return DEFAULT_ROUTINES;
+      }
+    }
+
+    function getStoredBookings() {
+      const b = localStorage.getItem(STORAGE_KEY_BOOKINGS);
+      return b ? JSON.parse(b) : [];
+    }
+
+    function saveBookingRecord(booking) {
+      const all = getStoredBookings();
+      all.push(booking);
+      localStorage.setItem(STORAGE_KEY_BOOKINGS, JSON.stringify(all));
+    }
+
+    /* --------------------------------------------------------------------------
+       2. RIGHT SHOWCASE CAROUSEL (bus3.webp - bus7.webp)
+       -------------------------------------------------------------------------- */
+    const fleetImages = [
+      { src: "bus3.webp", tag: "Luxury Cruiser • Fleet Series 01" },
+      { src: "bus4.webp", tag: "Royal Class • Fleet Series 02" },
+      { src: "bus5.webp", tag: "Grand Express • Fleet Series 03" },
+      { src: "bus6.webp", tag: "High Deck Touring • Fleet Series 04" },
+      { src: "bus7.webp", tag: "Intercity Shuttle • Fleet Series 05" }
+    ];
+    let currentFleetIdx = 0;
+
+    function navFleet(delta) {
+      currentFleetIdx += delta;
+      if (currentFleetIdx < 0) currentFleetIdx = fleetImages.length - 1;
+      if (currentFleetIdx >= fleetImages.length) currentFleetIdx = 0;
+      
+      const imgEl = document.getElementById("carousel-img");
+      const captionEl = document.getElementById("carousel-caption");
+      const counterEl = document.getElementById("carousel-counter");
+
+      imgEl.style.opacity = "0.2";
+      setTimeout(() => {
+        imgEl.src = fleetImages[currentFleetIdx].src;
+        captionEl.textContent = fleetImages[currentFleetIdx].tag;
+        counterEl.textContent = `${currentFleetIdx + 1} / ${fleetImages.length}`;
+        imgEl.style.opacity = "1";
+      }, 150);
+    }
+
+    /* --------------------------------------------------------------------------
+       3. SEARCH BAR & ROUTINE RENDERING
+       -------------------------------------------------------------------------- */
+    function setTripType(type) {
+      document.getElementById("btn-one-way").classList.toggle("active", type === 'oneway');
+      document.getElementById("btn-round-trip").classList.toggle("active", type === 'round');
+    }
+
+    function swapLocations() {
+      const org = document.getElementById("origin-select");
+      const dst = document.getElementById("dest-select");
+      const tmp = org.value;
+      org.value = dst.value;
+      dst.value = tmp;
+    }
+
+    function setTravelDate(dayOffset, chipElement) {
+      const d = new Date();
+      d.setDate(d.getDate() + dayOffset);
+      const iso = d.toISOString().split('T')[0];
+      document.getElementById("travel-date").value = iso;
+
+      document.querySelectorAll(".quick-chips .chip").forEach(c => c.classList.remove("active"));
+      if (chipElement) chipElement.classList.add("active");
+    }
+
+    function getBookedSeatsForTrip(routeId, dateStr) {
+      const bookings = getStoredBookings();
+      const booked = [];
+      bookings.forEach(b => {
+        if (b.routeId === routeId && b.date === dateStr && b.status === "CONFIRMED") {
+          booked.push(...b.seats);
+        }
+      });
+      return booked;
+    }
+
+    function filterSchedules() {
+      const origin = document.getElementById("origin-select").value;
+      const dest = document.getElementById("dest-select").value;
+      const dateStr = document.getElementById("travel-date").value;
+      renderRoutines(origin, dest, dateStr);
+    }
+
+    function renderRoutines(filterOrigin, filterDest, filterDate) {
+      const container = document.getElementById("routine-container");
+      container.innerHTML = "";
+      const routes = getStoredRoutes();
+
+      const matched = routes.filter(r => {
+        const matchO = !filterOrigin || r.origin.toUpperCase().includes(filterOrigin.toUpperCase());
+        const matchD = !filterDest || r.dest.toUpperCase().includes(filterDest.toUpperCase());
+        return matchO && matchD;
+      });
+
+      if (matched.length === 0) {
+        container.innerHTML = `
+          <div style="background: white; border: 1px dashed var(--border-medium); border-radius: var(--radius-md); padding: 32px; text-align: center; color: var(--text-muted);">
+            No departures found matching this route. Try swapping destination or picking another travel date.
+          </div>
+        `;
+        return;
+      }
+
+      matched.forEach(route => {
+        const booked = getBookedSeatsForTrip(route.id, filterDate || getTodayIso());
+        const remainingSeats = 49 - booked.length;
+
+        const card = document.createElement("div");
+        card.className = "routine-card";
+        card.innerHTML = `
+          <div class="routine-primary">
+            <div class="route-name">${route.origin} - ${route.dest}</div>
+            <div class="timeline-block">
+              <div class="time-node">
+                <span class="node-time">${route.depTime}</span>
+                <span class="node-city">${route.originCity}</span>
+              </div>
+              <div class="node-duration-wrap">
+                <div class="duration-line"></div>
+                <span class="duration-text">${route.duration}</span>
+              </div>
+              <div class="time-node">
+                <span class="node-time">${route.arrTime}</span>
+                <span class="node-city">${route.destCity}</span>
+              </div>
+            </div>
+          </div>
+          <div class="routine-secondary">
+            <span class="rating-badge">★ ${route.rating}</span>
+            <span class="seats-left">(${remainingSeats} seats left)</span>
+            <div class="fare-box">
+              <div class="fare-currency">KES</div>
+              <div class="fare-amount">${route.price.toLocaleString()}</div>
+            </div>
+            <button type="button" class="btn-select-seats" onclick="openSeatSelector('${route.id}')">Select Seats</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function getTodayIso() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    /* --------------------------------------------------------------------------
+       4. 49-SEAT INTERACTIVE COACH SCHEMATIC GENERATION
+          - Door on LEFT, Driver on RIGHT
+          - Left: A1-A25, Right: B1-B24
+          - Rows 0-10: 2x2 layout
+          - Back Row (bench of 5): A23, A24, A25, B23, B24
+       -------------------------------------------------------------------------- */
+    let currentSelectedRoute = null;
+    let selectedSeats = [];
+
+    function openSeatSelector(routeId) {
+      const routes = getStoredRoutes();
+      const route = routes.find(r => r.id === routeId);
+      if (!route) return;
+
+      currentSelectedRoute = route;
+      selectedSeats = [];
+
+      document.getElementById("selection-bus-title").textContent = `${route.origin} to ${route.dest}`;
+      document.getElementById("selection-bus-meta").innerHTML = `
+        Executive High-Deck • Departure ${route.depTime} • Assigned Plate: <strong class="ticket-plate">${route.plate}</strong>
+      `;
+      document.getElementById("selection-bus-plate").textContent = route.plate;
+
+      const dateStr = document.getElementById("travel-date").value || getTodayIso();
+      const bookedSeats = getBookedSeatsForTrip(route.id, dateStr);
+
+      buildSeatGrid(bookedSeats);
+      updateBookingSummary();
+
+      const el = document.getElementById("seat-selection-card");
+      el.style.display = "block";
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeSeatSelector() {
+      document.getElementById("seat-selection-card").style.display = "none";
+      currentSelectedRoute = null;
+      selectedSeats = [];
+    }
+
+    function buildSeatGrid(bookedSeatList) {
+      const deck = document.getElementById("seats-deck");
+      deck.innerHTML = "";
+
+      // 11 Rows of 2x2 pairs: Left A(2r+1), A(2r+2); Right B(2r+1), B(2r+2)
+      for (let r = 0; r < 11; r++) {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "seat-row";
+
+        const a1 = `A${(r * 2) + 1}`;
+        const a2 = `A${(r * 2) + 2}`;
+        const b1 = `B${(r * 2) + 1}`;
+        const b2 = `B${(r * 2) + 2}`;
+
+        rowDiv.appendChild(createSeatButton(a1, bookedSeatList));
+        rowDiv.appendChild(createSeatButton(a2, bookedSeatList));
+        
+        // Central Walkway Aisle
+        const aisle = document.createElement("div");
+        aisle.className = "seat-aisle-gap";
+        rowDiv.appendChild(aisle);
+
+        rowDiv.appendChild(createSeatButton(b1, bookedSeatList));
+        rowDiv.appendChild(createSeatButton(b2, bookedSeatList));
+
+        deck.appendChild(rowDiv);
+      }
+
+      // Back 5-Seat Bench: A23, A24, A25, B23, B24 (A25 centered)
+      const bench = document.createElement("div");
+      bench.className = "seat-row-bench";
+      const backSeats = ["A23", "A24", "A25", "B23", "B24"];
+      backSeats.forEach(seatCode => {
+        bench.appendChild(createSeatButton(seatCode, bookedSeatList));
+      });
+      deck.appendChild(bench);
+    }
+
+    function createSeatButton(seatId, bookedList) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "seat-cell";
+      btn.textContent = seatId;
+      btn.dataset.seat = seatId;
+
+      if (bookedList.includes(seatId)) {
+        btn.classList.add("booked");
+        btn.title = `Seat ${seatId} already reserved`;
+      } else {
+        btn.onclick = () => toggleSeatSelection(seatId, btn);
+      }
+      return btn;
+    }
+
+    function toggleSeatSelection(seatId, element) {
+      if (selectedSeats.includes(seatId)) {
+        selectedSeats = selectedSeats.filter(s => s !== seatId);
+        element.classList.remove("selected");
+      } else {
+        if (selectedSeats.length >= 6) {
+          alert("Maximum 6 seats per transaction.");
+          return;
+        }
+        selectedSeats.push(seatId);
+        element.classList.add("selected");
+      }
+      updateBookingSummary();
+    }
+
+    function updateBookingSummary() {
+      const sumSeats = document.getElementById("summary-seats");
+      const sumUnit = document.getElementById("summary-unit-fare");
+      const sumTotal = document.getElementById("summary-total-fare");
+
+      if (!currentSelectedRoute) return;
+
+      if (selectedSeats.length === 0) {
+        sumSeats.textContent = "None";
+        sumUnit.textContent = `KES ${currentSelectedRoute.price.toLocaleString()}`;
+        sumTotal.textContent = "KES 0";
+      } else {
+        sumSeats.textContent = selectedSeats.join(", ");
+        sumUnit.textContent = `KES ${currentSelectedRoute.price.toLocaleString()}`;
+        const total = selectedSeats.length * currentSelectedRoute.price;
+        sumTotal.textContent = `KES ${total.toLocaleString()}`;
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       5. LIPÁ NA M-PESA CHECKOUT & INTASEND INTEGRATION
+       -------------------------------------------------------------------------- */
+    function initiateMpesaPayment() {
+      if (selectedSeats.length === 0) {
+        alert("Please click and select at least one bus seat.");
+        return;
+      }
+
+      const name = document.getElementById("cust-name").value.trim();
+      const phoneRaw = document.getElementById("cust-phone").value.trim();
+      const email = document.getElementById("cust-email").value.trim();
+
+      if (!name || !phoneRaw || !email) {
+        alert("Please complete Full Name, Phone, and Email.");
+        return;
+      }
+
+      let phone = phoneRaw.replace(/[^0-9]/g, '');
+      if (phone.startsWith("0")) phone = "254" + phone.slice(1);
+      if (!phone.startsWith("254") || phone.length !== 12) {
+        alert("Please enter a valid Kenyan M-Pesa phone number (e.g. 0712345678 or 254712345678).");
+        return;
+      }
+
+      const totalAmount = selectedSeats.length * currentSelectedRoute.price;
+      const travelDate = document.getElementById("travel-date").value || getTodayIso();
+      const payBtn = document.getElementById("btn-submit-pay");
+      
+      payBtn.disabled = true;
+      payBtn.innerHTML = `Sending M-Pesa Prompt...`;
+
+      // Check if IntaSend is configured in live production mode
+      const hasIntaSendKey = window.INTASEND_PUBLIC_KEY && window.INTASEND_PUBLIC_KEY !== "YOUR_INTASEND_PUBLIC_KEY";
+
+      if (hasIntaSendKey && typeof window.IntaSend !== "undefined") {
+        const intasend = new window.IntaSend({
+          publicAPIKey: window.INTASEND_PUBLIC_KEY,
+          live: false
+        });
+
+        intasend
+          .charge({
+            first_name: name.split(" ")[0] || name,
+            last_name: name.split(" ")[1] || "Passenger",
+            email: email,
+            phone_number: phone,
+            amount: totalAmount,
+            currency: "KES"
+          })
+          .on("COMPLETE", (res) => {
+            finalizeBooking(name, phone, email, totalAmount, travelDate);
+          })
+          .on("FAILED", () => {
+            alert("M-Pesa transaction was canceled or failed.");
+            payBtn.disabled = false;
+            payBtn.innerHTML = `Pay with Lipa na M-Pesa`;
+          });
+      } else {
+        // High-fidelity instant simulation for demo and offline test verification
+        setTimeout(() => {
+          finalizeBooking(name, phone, email, totalAmount, travelDate);
+          payBtn.disabled = false;
+          payBtn.innerHTML = `Pay with Lipa na M-Pesa`;
+        }, 1200);
+      }
+    }
+
+    function finalizeBooking(name, phone, email, totalAmount, travelDate) {
+      const ticketNo = "ENA-" + Math.floor(100000 + Math.random() * 900000);
+
+      const bookingRecord = {
+        ticketNo: ticketNo,
+        name: name,
+        phone: phone,
+        email: email,
+        routeId: currentSelectedRoute.id,
+        routeTitle: `${currentSelectedRoute.origin} - ${currentSelectedRoute.dest}`,
+        busPlate: currentSelectedRoute.plate,
+        depTime: currentSelectedRoute.depTime,
+        date: travelDate,
+        seats: [...selectedSeats],
+        amount: totalAmount,
+        boardingPoint: currentSelectedRoute.boardingPoint,
+        status: "CONFIRMED",
+        boarded: false,
+        createdAt: new Date().toISOString()
+      };
+
+      saveBookingRecord(bookingRecord);
+      showTicket(bookingRecord);
+      closeSeatSelector();
+      filterSchedules(); // refresh remaining count
+    }
+
+    /* --------------------------------------------------------------------------
+       6. E-TICKET MODAL & VERIFICATION QR CODE GENERATION
+       -------------------------------------------------------------------------- */
+    function showTicket(booking) {
+      document.getElementById("t-name").textContent = booking.name;
+      document.getElementById("t-plate").textContent = booking.busPlate;
+      document.getElementById("t-route").textContent = booking.routeTitle;
+      document.getElementById("t-datetime").textContent = `${booking.date} at ${booking.depTime}`;
+      document.getElementById("t-seats").textContent = booking.seats.join(", ");
+      document.getElementById("t-boarding").textContent = booking.boardingPoint;
+      document.getElementById("t-amount").textContent = `KES ${booking.amount.toLocaleString()}`;
+
+      // Render verifiable QR Code
+      const qrContainer = document.getElementById("ticket-qrcode");
+      qrContainer.innerHTML = "";
+      new QRCode(qrContainer, {
+        text: JSON.stringify({
+          t: booking.ticketNo,
+          p: booking.name,
+          b: booking.busPlate,
+          s: booking.seats,
+          d: booking.date
+        }),
+        width: 84,
+        height: 84,
+        colorDark: "#0B132B",
+        colorLight: "#FFFFFF",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      document.getElementById("ticket-modal").style.display = "flex";
+    }
+
+    function closeTicketModal() {
+      document.getElementById("ticket-modal").style.display = "none";
+    }
+
+    /* --------------------------------------------------------------------------
+       7. INITIALIZATION
+       -------------------------------------------------------------------------- */
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("cur-year").textContent = new Date().getFullYear();
+      setTravelDate(0);
+      filterSchedules();
+    });
+  </script>
+</body>
+</html>

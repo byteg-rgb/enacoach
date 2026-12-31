@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENA Coach | Depot Operations & Passenger Manifest</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+
+  <!-- Clean Corporate Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+
+  <!-- Html5-QRCode Camera Scanner -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --navy-900: #0B132B;
+      --navy-800: #1C2541;
+      --navy-700: #2C3858;
+      --surface-white: #FFFFFF;
+      --surface-ground: #F4F6F9;
+      --border-subtle: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --brand-orange: #E8590C;
+      --brand-orange-hover: #D9480F;
+      --color-green: #0CA678;
+      --color-green-light: #E6FCF5;
+      --text-heading: #0F172A;
+      --text-body: #334155;
+      --text-muted: #64748B;
+      --font-main: 'Plus Jakarta Sans', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: var(--surface-ground);
+      color: var(--text-body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Console Navigation */
+    .top-console-bar {
+      background: var(--navy-900);
+      color: var(--surface-white);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand-wrap img {
+      height: 38px;
+    }
+    .console-title-badge {
+      background: var(--navy-800);
+      border: 1px solid var(--navy-700);
+      color: #94A3B8;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .live-status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #38D9A9;
+      font-weight: 600;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: #38D9A9;
+      border-radius: 50%;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 217, 169, 0.6); }
+      70% { box-shadow: 0 0 0 6px rgba(56, 217, 169, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 217, 169, 0); }
+    }
+    .btn-return {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--surface-white);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* Dashboard Layout */
+    .dashboard-container {
+      max-width: 1300px;
+      margin: 24px auto;
+      padding: 0 20px;
+      width: 100%;
+      flex: 1;
+    }
+
+    /* Metric Grid */
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .metric-card {
+      background: var(--surface-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .metric-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .metric-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-heading);
+      font-family: var(--font-mono);
+    }
+
+    /* Main Console Panels */
+    .console-panel {
+      background: var(--surface-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-heading);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .search-input {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: var(--font-main);
+      width: 240px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--brand-orange);
+    }
+    .btn-action {
+      height: 36px;
+      padding: 0 14px;
+      background: var(--navy-900);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-action:hover {
+      background: var(--navy-800);
+    }
+    .btn-export {
+      background: #0CA678;
+    }
+    .btn-export:hover {
+      background: #099268;
+    }
+
+    /* Manifest Table */
+    .table-responsive {
+      overflow-x: auto;
+    }
+    .manifest-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+    .manifest-table th {
+      background: #F8FAFC;
+      padding: 12px 18px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .manifest-table td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+    .manifest-table tr:hover {
+      background: #F8FAFC;
+    }
+    .plate-badge {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      background: #FEF08A;
+      color: #713F12;
+      border: 1px solid #EAB308;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .badge-status {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .badge-status.confirmed {
+      background: #E6FCF5;
+      color: #0CA678;
+    }
+    .btn-checkin {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      background: var(--navy-900);
+      color: white;
+    }
+    .btn-checkin.boarded {
+      background: #E2E8F0;
+      color: #64748B;
+      cursor: default;
+    }
+
+    /* Scanner Modal Viewport */
+    .scanner-panel {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      padding: 20px;
+      align-items: start;
+    }
+    .qr-viewport-box {
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      min-height: 280px;
+    }
+    .scanner-results {
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 20px;
+    }
+    .res-field {
+      margin-bottom: 12px;
+    }
+    .res-field label {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: block;
+    }
+    .res-field span {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-heading);
+    }
+
+    @media (max-width: 900px) {
+      .metric-row { grid-template-columns: repeat(2, 1fr); }
+      .scanner-panel { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Console Top Header -->
+  <header class="top-console-bar">
+    <div class="brand-wrap">
+      <img src="logo.png" alt="ENA Coach" />
+      <span class="console-title-badge">Operations & Manifest Console</span>
+    </div>
+    <div class="top-actions">
+      <div class="live-status-pill">
+        <div class="live-dot"></div>
+        Depot Terminal Live
+      </div>
+      <a href="index.html" class="btn-return">Customer Portal</a>
+    </div>
+  </header>
+
+  <div class="dashboard-container">
+    
+    <!-- Real-time Stats -->
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="metric-label">Today's Bookings</div>
+        <div class="metric-val" id="m-count">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Boarded Passengers</div>
+        <div class="metric-val" id="m-boarded">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Total Revenue (KES)</div>
+        <div class="metric-val" id="m-revenue">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Active Fleet Assigned</div>
+        <div class="metric-val" id="m-fleet">7 Units</div>
+      </div>
+    </div>
+
+    <!-- QR Camera Scanner & Instant Verification -->
+    <div class="console-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
+          Depot Ticket QR Camera Scanner & Validation
+        </div>
+        <button type="button" class="btn-action" onclick="toggleCameraScanner()">
+          <span id="scan-toggle-text">Activate Scanner Camera</span>
+        </button>
+      </div>
+      <div class="scanner-panel">
+        <div class="qr-viewport-box">
+          <div id="qr-reader" style="width: 100%;"></div>
+        </div>
+        <div class="scanner-results">
+          <h4 style="font-size: 14px; font-weight: 800; margin-bottom: 14px; color: var(--navy-900);">Verification Readout</h4>
+          <div class="res-field">
+            <label>Ticket Reference</label>
+            <span id="res-tno">Awaiting Scan...</span>
+          </div>
+          <div class="res-field">
+            <label>Passenger Name</label>
+            <span id="res-name">-</span>
+          </div>
+          <div class="res-field">
+            <label>Assigned Bus Plate</label>
+            <span id="res-plate">-</span>
+          </div>
+          <div class="res-field">
+            <label>Seat Number(s)</label>
+            <span id="res-seats">-</span>
+          </div>
+          <div id="scan-feedback" style="margin-top: 14px; font-weight: 700; font-size: 13px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Master Passenger Manifest Table -->
+    <div class="console-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Master Passenger Manifest
+        </div>
+        <div class="panel-toolbar">
+          <input type="text" id="manifest-search" class="search-input" placeholder="Search passenger, plate, ticket..." oninput="filterManifestTable()" />
+          <button type="button" class="btn-action btn-export" onclick="exportManifestCSV()">
+            Export Manifest (.CSV)
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="manifest-table">
+          <thead>
+            <tr>
+              <th>Ticket No</th>
+              <th>Passenger</th>
+              <th>Contact Phone</th>
+              <th>Route</th>
+              <th>Bus Plate</th>
+              <th>Seats</th>
+              <th>Paid (KES)</th>
+              <th>Status</th>
+              <th>Boarding Action</th>
+            </tr>
+          </thead>
+          <tbody id="manifest-body">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY_BOOKINGS = "ena_bookings_v2";
+
+    function getBookings() {
+      const data = localStorage.getItem(STORAGE_KEY_BOOKINGS);
+      return data ? JSON.parse(data) : [];
+    }
+
+    function saveBookings(list) {
+      localStorage.setItem(STORAGE_KEY_BOOKINGS, JSON.stringify(list));
+    }
+
+    function refreshDashboard() {
+      const bookings = getBookings();
+      
+      // Update Metrics
+      document.getElementById("m-count").textContent = bookings.length;
+      const boardedCount = bookings.filter(b => b.boarded).length;
+      document.getElementById("m-boarded").textContent = boardedCount;
+
+      const rev = bookings.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
+      document.getElementById("m-revenue").textContent = rev.toLocaleString();
+
+      renderManifestTable(bookings);
+    }
+
+    function renderManifestTable(list) {
+      const tbody = document.getElementById("manifest-body");
+      tbody.innerHTML = "";
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 32px;">No passenger reservations found in the system.</td></tr>`;
+        return;
+      }
+
+      list.slice().reverse().forEach(b => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong style="font-family: var(--font-mono); color: var(--navy-900);">${b.ticketNo}</strong></td>
+          <td><strong>${b.name}</strong></td>
+          <td>${b.phone}</td>
+          <td>${b.routeTitle}</td>
+          <td><span class="plate-badge">${b.busPlate || 'KDL 482Q'}</span></td>
+          <td><strong>${b.seats.join(", ")}</strong></td>
+          <td style="font-family: var(--font-mono); font-weight: 700;">${Number(b.amount).toLocaleString()}</td>
+          <td><span class="badge-status confirmed">${b.status}</span></td>
+          <td>
+            <button type="button" class="btn-checkin ${b.boarded ? 'boarded' : ''}" onclick="toggleBoarding('${b.ticketNo}')">
+              ${b.boarded ? '✓ Boarded' : 'Confirm Boarding'}
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function toggleBoarding(ticketNo) {
+      const bookings = getBookings();
+      const item = bookings.find(b => b.ticketNo === ticketNo);
+      if (item) {
+        item.boarded = !item.boarded;
+        saveBookings(bookings);
+        refreshDashboard();
+      }
+    }
+
+    function filterManifestTable() {
+      const query = document.getElementById("manifest-search").value.toLowerCase();
+      const bookings = getBookings();
+      const filtered = bookings.filter(b => 
+        b.ticketNo.toLowerCase().includes(query) ||
+        b.name.toLowerCase().includes(query) ||
+        b.phone.toLowerCase().includes(query) ||
+        (b.busPlate && b.busPlate.toLowerCase().includes(query)) ||
+        b.routeTitle.toLowerCase().includes(query)
+      );
+      renderManifestTable(filtered);
+    }
+
+    function exportManifestCSV() {
+      const bookings = getBookings();
+      if (bookings.length === 0) {
+        alert("No booking data available to export.");
+        return;
+      }
+
+      let csv = "Ticket No,Passenger Name,Phone,Email,Route,Bus Plate,Departure,Seats,Amount (KES),Status,Boarded\n";
+      bookings.forEach(b => {
+        csv += `"${b.ticketNo}","${b.name}","${b.phone}","${b.email}","${b.routeTitle}","${b.busPlate}","${b.date} ${b.depTime}","${b.seats.join(' ')}",${b.amount},"${b.status}","${b.boarded ? 'YES' : 'NO'}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ENACOACH_MANIFEST_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+    }
+
+    /* --------------------------------------------------------------------------
+       Camera QR Scanner
+       -------------------------------------------------------------------------- */
+    let html5QrCode = null;
+    let scannerActive = false;
+
+    function toggleCameraScanner() {
+      if (scannerActive) {
+        if (html5QrCode) {
+          html5QrCode.stop().then(() => {
+            scannerActive = false;
+            document.getElementById("scan-toggle-text").textContent = "Activate Scanner Camera";
+          });
+        }
+      } else {
+        html5QrCode = new Html5Qrcode("qr-reader");
+        html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            handleScanSuccess(decodedText);
+          },
+          (err) => {
+            // ignore camera frame search
+          }
+        ).then(() => {
+          scannerActive = true;
+          document.getElementById("scan-toggle-text").textContent = "Deactivate Camera";
+        }).catch(err => {
+          alert("Could not access camera: " + err);
+        });
+      }
+    }
+
+    function handleScanSuccess(rawQr) {
+      try {
+        const payload = JSON.parse(rawQr);
+        const tNo = payload.t;
+        const bookings = getBookings();
+        const found = bookings.find(b => b.ticketNo === tNo);
+
+        if (found) {
+          document.getElementById("res-tno").textContent = found.ticketNo;
+          document.getElementById("res-name").textContent = found.name;
+          document.getElementById("res-plate").textContent = found.busPlate;
+          document.getElementById("res-seats").textContent = found.seats.join(", ");
+
+          found.boarded = true;
+          saveBookings(bookings);
+          refreshDashboard();
+
+          document.getElementById("scan-feedback").innerHTML = `
+            <span style="color: #0CA678;">✓ PASSENGER VALIDATED & CHECKED IN</span>
+          `;
+        } else {
+          document.getElementById("scan-feedback").innerHTML = `
+            <span style="color: #FA5252;">✕ INVALID OR EXPIRED TICKET</span>
+          `;
+        }
+      } catch (e) {
+        document.getElementById("scan-feedback").innerHTML = `
+          <span style="color: #FA5252;">✕ UNRECOGNIZED CODE FORMAT</span>
+        `;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      refreshDashboard();
+    });
+  </script>
+</body>
+</html>
